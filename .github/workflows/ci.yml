@@ -22,7 +22,7 @@ jobs:
     name: Frontend (TypeScript, ESLint, Prettier, build)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -38,7 +38,7 @@ jobs:
     name: Backend (Pint, Larastan, Pest su SQL Server)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Microsoft ODBC Driver 18
         run: |
           curl -sSL -O "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/packages-microsoft-prod.deb"
@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [frontend, backend]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Microsoft ODBC Driver 18
         run: |
           curl -sSL -O "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/packages-microsoft-prod.deb"
@@ -112,7 +112,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [frontend]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: docker build -f docker/preview/Dockerfile -t edison-anteprima .
       - name: Avvio con chiave e password generate per l'esecuzione
@@ -154,7 +154,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [backend]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Microsoft ODBC Driver 18
         run: |
           curl -sSL -O "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/packages-microsoft-prod.deb"
