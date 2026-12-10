@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Domain\Content\SiteContent;
 use App\Domain\Identity\Models\StaffUser;
+use App\Support\ServerKey;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
@@ -19,6 +20,12 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SiteContent::class, static fn (): SiteContent => SiteContent::default());
+
+        // Hosting without a command line: without APP_KEY, the key is generated on
+        // the server and kept in storage (before anything encrypts cookies or sessions).
+        if (config('edison.auto_migrate') === true && blank(config('app.key'))) {
+            config(['app.key' => ServerKey::load(storage_path('framework/app.key'))]);
+        }
     }
 
     public function boot(): void

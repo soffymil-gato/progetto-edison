@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\ApplyPendingDeploy;
 use App\Http\Middleware\EnforceSessionPolicy;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PreventRequestForgery;
@@ -40,6 +41,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Before anything touches the database (sessions, cache): no-op unless EDISON_AUTO_MIGRATE.
+        $middleware->prepend(ApplyPendingDeploy::class);
         $middleware->append(SecurityHeaders::class);
 
         $session = [

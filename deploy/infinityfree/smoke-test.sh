@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Smoke test of the Altervista package served by Apache with the package root as
-# document root, as on Altervista (the root .htaccess routes everything to public/).
+# Smoke test of the InfinityFree package served by Apache with the package root as
+# document root, as in htdocs/ on InfinityFree (the root .htaccess routes
+# everything to public/).
 #
-# Usage: PREVIEW_PASSWORD='...' deploy/altervista/smoke-test.sh http://localhost:8080
+# Usage: PREVIEW_PASSWORD='...' deploy/infinityfree/smoke-test.sh http://localhost:8080
 #
-# Requests carry "X-Forwarded-Proto: https", as Altervista's HTTPS proxy does.
+# Requests carry "X-Forwarded-Proto: https", as the hosting's HTTPS proxy does.
 
 # "check && ok || ko" is intended: ok/ko only print and count.
 # shellcheck disable=SC2015
@@ -50,7 +51,7 @@ status="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "${BASE}/gesti
 [ "${status}" = "301 https://${HOST}/gestionale/login" ] && ok "redirect a https" || ko "redirect a https: ${status}"
 
 # Nothing outside public/ is reachable.
-for path in /.env /.htaccess /database/preview.sqlite /storage/logs/laravel.log /vendor/autoload.php \
+for path in /.env /.htaccess /database/seeders/PreviewSeeder.php /storage/logs/laravel.log /storage/framework/deployed-id /storage/framework/app.key /vendor/autoload.php \
   /composer.json /composer.lock /artisan /bootstrap/app.php /config/app.php /app/Providers/AppServiceProvider.php \
   /public/../.env /%2e%2e/.env /.ftp-deploy-sync-state.json; do
   body="$(get --path-as-is -o - -w '\n%{http_code}' "${BASE}${path}" || true)"

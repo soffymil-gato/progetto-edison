@@ -148,8 +148,8 @@ jobs:
         if: always()
         run: docker logs anteprima 2>&1 | tail -50
 
-  altervista-package:
-    name: Pacchetto Altervista (build e smoke test su Apache)
+  infinityfree-package:
+    name: Pacchetto InfinityFree (build e smoke test su Apache e MariaDB)
     runs-on: ubuntu-24.04
     needs: [frontend]
     steps:
@@ -157,22 +157,24 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, pdo_sqlite
+          extensions: mbstring, pdo_mysql
           coverage: none
           tools: composer:v2
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: Pacchetto con password generata per l'esecuzione
+      - name: Pacchetto con password generata per l'esecuzione (chiave generata dal sito)
         run: |
           PREVIEW_PASSWORD="Ci-$(openssl rand -hex 12)"
           echo "::add-mask::${PREVIEW_PASSWORD}"
           echo "PREVIEW_PASSWORD=${PREVIEW_PASSWORD}" >> "$GITHUB_ENV"
-          PREVIEW_PASSWORD="${PREVIEW_PASSWORD}" APP_URL=https://anteprima.altervista.org SKIP_ZIP=1 deploy/altervista/build.sh
-          echo "Pacchetto: $(du -sh build/altervista | cut -f1), $(find build/altervista -type f | wc -l) file"
-      - name: Smoke test (php:8.3-apache, radice del sito come su Altervista)
-        run: deploy/altervista/ci-smoke.sh build/altervista
+          PREVIEW_PASSWORD="${PREVIEW_PASSWORD}" \
+            APP_URL=https://anteprima.infinityfreeapp.com DB_HOST=placeholder DB_DATABASE=placeholder \
+            DB_USERNAME=placeholder DB_PASSWORD=placeholder SKIP_ZIP=1 deploy/infinityfree/build.sh
+          echo "Pacchetto: $(du -sh build/infinityfree | cut -f1), $(find build/infinityfree -type f | wc -l) file"
+      - name: Smoke test (prima visita, seconda pubblicazione con dati conservati)
+        run: deploy/infinityfree/ci-smoke.sh build/infinityfree
 
   release-check:
     name: Controllo di rilascio (segnaposto e dati aziendali)

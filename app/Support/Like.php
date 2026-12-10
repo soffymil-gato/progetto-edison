@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - SQL Server: the wildcard characters typed by the user (%, _ and [) are
  *   escaped with brackets, so they match literally.
+ * - MySQL/MariaDB (preview environment only): backslash is the default
+ *   escape character, so %, _ and \ are escaped with it.
  * - SQLite (preview environment only): LIKE has no escape syntax without an
  *   ESCAPE clause, so typed wildcards keep their meaning. Acceptable for the
  *   demo preview; production always runs on SQL Server.
@@ -24,6 +26,10 @@ final class Like
 
         if ($driver === 'sqlsrv') {
             return '%'.str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $term).'%';
+        }
+
+        if ($driver === 'mysql' || $driver === 'mariadb') {
+            return '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
         }
 
         return '%'.$term.'%';

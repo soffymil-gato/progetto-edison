@@ -1,0 +1,91 @@
+name: Anteprima su InfinityFree
+
+# Builds the preview package (deploy/infinityfree), checks it on Apache + MariaDB
+# and uploads it via FTPS into htdocs/ on InfinityFree. The MySQL database stays
+# on InfinityFree and is never overwritten: the site updates it by itself on the
+# first visit after each deploy. One-off set-up in docs/infinityfree.md.
+# The package holds secrets (.env) and this repository is public: it is never
+# stored as an artifact, it goes straight to InfinityFree.
+
+on:
+  push:
+    branches: ['main', 'claude/**']
+  workflow_dispatch:
+
+concurrency:
+  group: infinityfree
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Pacchetto, verifica e pubblicazione via FTP
+    # Skipped until INFINITYFREE_FTP_USER is set; on push, only the chosen branch is published.
+    if: >-
+      vars.INFINITYFREE_FTP_USER != '' && (github.event_name == 'workflow_dispatch'
+      || github.ref_name == (vars.INFINITYFREE_BRANCH || github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APP_URL: ${{ vars.INFINITYFREE_URL }}
+      DB_HOST: ${{ vars.INFINITYFREE_DB_HOST }}
+      DB_DATABASE: ${{ vars.INFINITYFREE_DB_NAME }}
+      DB_USERNAME: ${{ vars.INFINITYFREE_DB_USER || vars.INFINITYFREE_FTP_USER }}
+    steps:
+      - name: Controllo della configurazione
+        env:
+          FTP_PASSWORD: ${{ secrets.INFINITYFREE_PASSWORD }}
+          PREVIEW_PASSWORD: ${{ secrets.PREVIEW_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "${FTP_PASSWORD}" ] || missing="${missing} INFINITYFREE_PASSWORD (segreto)"
+          [ -n "${PREVIEW_PASSWORD}" ] || missing="${missing} PREVIEW_PASSWORD (segreto)"
+          [ -n "${APP_URL}" ] || missing="${missing} INFINITYFREE_URL (variabile)"
+          [ -n "${DB_HOST}" ] || missing="${missing} INFINITYFREE_DB_HOST (variabile)"
+          [ -n "${DB_DATABASE}" ] || missing="${missing} INFINITYFREE_DB_NAME (variabile)"
+          if [ -n "${missing}" ]; then
+            echo "::error::Configurazione mancante:${missing}. Vedi docs/infinityfree.md."
+            exit 1
+          fi
+          case "${APP_URL}" in
+            https://*) ;;
+            *) echo "::error::INFINITYFREE_URL deve iniziare con https://"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Pacchetto
+        env:
+          # Optional: without it the site generates its own key on the server.
+          APP_KEY: ${{ secrets.APP_KEY }}
+          PREVIEW_PASSWORD: ${{ secrets.PREVIEW_PASSWORD }}
+          DB_PASSWORD: ${{ secrets.INFINITYFREE_DB_PASSWORD || secrets.INFINITYFREE_PASSWORD }}
+        run: DEPLOY_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}" SKIP_ZIP=1 deploy/infinityfree/build.sh
+      - name: Verifica su Apache e MariaDB (copia del pacchetto)
+        env:
+          PREVIEW_PASSWORD: ${{ secrets.PREVIEW_PASSWORD }}
+        run: deploy/infinityfree/ci-smoke.sh build/infinityfree
+      - name: Pubblicazione via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftpupload.net
+          username: ${{ vars.INFINITYFREE_FTP_USER }}
+          password: ${{ secrets.INFINITYFREE_PASSWORD }}
+          protocol: ${{ vars.INFINITYFREE_FTP_PROTOCOL || 'ftps' }}
+          local-dir: ./build/infinityfree/
+          server-dir: htdocs/
+          # Keep .gitignore files: they are what creates the empty storage folders.
+          exclude: |
+            **/.DS_Store
+      - name: Indirizzo
+        run: echo "::notice::Pubblicata su ${APP_URL}. Al primo accesso il sito prepara il database (qualche secondo)."

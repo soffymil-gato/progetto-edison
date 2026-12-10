@@ -10,7 +10,7 @@ Piattaforma web B2B per Edison, azienda che commercializza prodotti e servizi pe
 
 In produzione ogni area è pensata su un proprio sottodominio (`EDISON_*_DOMAIN`).
 
-**Anteprima online** (senza database aziendale, dati dimostrativi): su Render, istruzioni in [`docs/preview.md`](docs/preview.md); su Altervista, istruzioni in [`docs/altervista.md`](docs/altervista.md).
+**Anteprima online** (senza database aziendale, dati dimostrativi): su Render, istruzioni in [`docs/preview.md`](docs/preview.md); gratuita e sempre online con database su InfinityFree, istruzioni in [`docs/infinityfree.md`](docs/infinityfree.md).
 
 Lo stato dettagliato è in [`docs/stato-avanzamento.md`](docs/stato-avanzamento.md): cosa è realizzato e verificato, cosa è segnaposto, cosa è bloccato.
 

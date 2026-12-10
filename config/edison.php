@@ -29,6 +29,15 @@ return [
     // Password of the demo accounts created by PreviewSeeder (set in the hosting dashboard).
     'preview_password' => env('PREVIEW_PASSWORD'),
 
+    /*
+    | Hosting WITHOUT a command line (free shared hosting of the preview):
+    | migrations, permissions and demo accounts are applied on the first
+    | request after each deploy, identified by EDISON_DEPLOY_ID. Where artisan
+    | can run (staging, production), keep it off and follow docs/deployment.md.
+    */
+    'auto_migrate' => (bool) env('EDISON_AUTO_MIGRATE', false),
+    'deploy_id' => env('EDISON_DEPLOY_ID'),
+
     'areas' => [
         'public' => [
             'domain' => env('EDISON_PUBLIC_DOMAIN'),

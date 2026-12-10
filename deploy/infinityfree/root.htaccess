@@ -1,11 +1,11 @@
-# Progetto Edison — anteprima su Altervista.
-# Altervista serve la cartella principale del sito, non public/: ogni richiesta
+# Progetto Edison — anteprima su hosting condiviso (InfinityFree).
+# L'hosting serve la cartella principale del sito (htdocs), non public/: ogni richiesta
 # viene girata a public/, così .env, database, storage e vendor non sono mai
 # raggiungibili dal web.
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # HTTPS obbligatorio. Altervista termina TLS su un proxy che imposta X-Forwarded-Proto.
+    # HTTPS obbligatorio. L'hosting termina TLS su un proxy che imposta X-Forwarded-Proto.
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
     RewriteCond %{HTTPS} !=on
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

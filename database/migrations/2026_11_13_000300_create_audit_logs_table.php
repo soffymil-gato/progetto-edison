@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -56,6 +58,19 @@ return new class extends Migration
         if (DB::connection()->getDriverName() === 'sqlite') {
             DB::unprepared("CREATE TRIGGER audit_logs_no_update BEFORE UPDATE ON audit_logs BEGIN SELECT RAISE(ABORT, 'audit_logs is append-only.'); END");
             DB::unprepared("CREATE TRIGGER audit_logs_no_delete BEFORE DELETE ON audit_logs BEGIN SELECT RAISE(ABORT, 'audit_logs is append-only.'); END");
+        }
+
+        // Preview environment (MySQL/MariaDB on free shared hosting): same protection
+        // where the hosting grants the TRIGGER privilege. Where it does not, the
+        // application model (layer 1) still refuses updates and deletes.
+        if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            try {
+                foreach (['UPDATE' => 'audit_logs_no_update', 'DELETE' => 'audit_logs_no_delete'] as $event => $name) {
+                    DB::unprepared("CREATE TRIGGER {$name} BEFORE {$event} ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_logs is append-only.'");
+                }
+            } catch (QueryException $e) {
+                Log::warning('audit_logs: append-only triggers not created (missing TRIGGER privilege?).', ['error' => $e->getMessage()]);
+            }
         }
     }
 

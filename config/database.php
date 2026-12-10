@@ -61,6 +61,24 @@ return [
             'foreign_key_constraints' => true,
         ],
 
+        // PREVIEW ONLY (EDISON_PREVIEW=true): MySQL/MariaDB of a free shared
+        // hosting (e.g. InfinityFree), where SQLite files are not an option.
+        'mysql' => [
+            'driver' => 'mysql',
+            'url' => env('DB_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => env('DB_DATABASE', ''),
+            'username' => env('DB_USERNAME', ''),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => 'InnoDB',
+        ],
+
     ],
 
     'migrations' => [
