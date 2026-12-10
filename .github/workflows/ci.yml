@@ -148,6 +148,32 @@ jobs:
         if: always()
         run: docker logs anteprima 2>&1 | tail -50
 
+  altervista-package:
+    name: Pacchetto Altervista (build e smoke test su Apache)
+    runs-on: ubuntu-24.04
+    needs: [frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Pacchetto con password generata per l'esecuzione
+        run: |
+          PREVIEW_PASSWORD="Ci-$(openssl rand -hex 12)"
+          echo "::add-mask::${PREVIEW_PASSWORD}"
+          echo "PREVIEW_PASSWORD=${PREVIEW_PASSWORD}" >> "$GITHUB_ENV"
+          PREVIEW_PASSWORD="${PREVIEW_PASSWORD}" APP_URL=https://anteprima.altervista.org SKIP_ZIP=1 deploy/altervista/build.sh
+          echo "Pacchetto: $(du -sh build/altervista | cut -f1), $(find build/altervista -type f | wc -l) file"
+      - name: Smoke test (php:8.3-apache, radice del sito come su Altervista)
+        run: deploy/altervista/ci-smoke.sh build/altervista
+
   release-check:
     name: Controllo di rilascio (segnaposto e dati aziendali)
     if: github.event_name == 'workflow_dispatch'
