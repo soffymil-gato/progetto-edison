@@ -3,7 +3,8 @@
 # only TLS (control and data) with a certificate the client verifies:
 #   1. first deploy: the server ends up with exactly the package;
 #   2. second deploy: only what changed is uploaded (also a change that keeps the
-#      size), removed files are deleted, what the site wrote by itself is kept;
+#      size), removed files are deleted, a file lost on the server is uploaded
+#      again by the final check, what the site wrote by itself is kept;
 #   3. connection dropped in the middle of a first deploy (server restarted): the
 #      upload resumes and ends with exactly the package;
 #   4. first deploy stopped for good (server down): the next deploy uploads only
@@ -105,7 +106,11 @@ gone="$(cd "${PKG}" && find app -type f -name '*.php' | sort | tail -1)"
 rm "${PKG}/${gone}"
 ${SUDO} rm "${FTP_ROOT}/htdocs/${gone}"
 sed -i -E "s/^EDISON_DEPLOY_ID=.*/EDISON_DEPLOY_ID='ci-secondo'/" "${PKG}/.env"
+# Unchanged in the package but lost on the server: the final check uploads it again.
+lost="$(cd "${PKG}" && find vendor -type f -name '*.php' | sort | head -1)"
+${SUDO} rm "${FTP_ROOT}/htdocs/${lost}"
 sync
+grep -q 'file mancanti o diversi ricaricati: 1$' "${WORK}/sync.log" || fail "il file perso non è stato ricaricato"
 grep -q 'da caricare: 2, da eliminare: 2' "${WORK}/sync.log" || fail "attesi 2 file da caricare e 2 da eliminare"
 same_as_package "${FTP_ROOT}/htdocs"
 [ ! -e "${FTP_ROOT}/htdocs/${removed}" ] || fail "${removed} non eliminato"

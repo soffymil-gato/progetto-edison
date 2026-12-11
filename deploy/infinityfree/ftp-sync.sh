@@ -10,6 +10,8 @@
 #     upload resumes from its last batch instead of starting over;
 #   - uploads .env LAST: it carries the new EDISON_DEPLOY_ID, so the site applies
 #     migrations only once all the new code is on the server;
+#   - checks at the end that every file of the package is on the server with the
+#     right size, and uploads again what is missing or different;
 #   - deletes the files removed from the package, never what the site writes by
 #     itself (storage/, bootstrap/cache/: key, logs, sessions, deploy marker);
 #   - records each uploaded batch in the server's manifest: if a deploy stops for
@@ -201,6 +203,20 @@ if [ -s "${WORK}/removed" ]; then
   } > "${WORK}/rm.lftp"
   run_lftp "${WORK}/rm.lftp" "Eliminazione"
 fi
+
+# Final check on the whole package, before .env: every file must be on the server
+# with the right size. What is missing or different (lost by the server, deleted by
+# hand, an interrupted transfer) is uploaded again. Files that exist only on the
+# server are left alone.
+echo "==> Verifica: ogni file del pacchetto sul server, con la dimensione giusta"
+printf 'mirror -R --ignore-time --no-symlinks --parallel=%s --exclude-glob .env --verbose=1 %s %s\n' \
+  "${FTP_PARALLEL}" "${PACKAGE}" "${FTP_REMOTE_DIR}" > "${WORK}/verify.lftp"
+verified=yes
+run_lftp "${WORK}/verify.lftp" "Verifica" > "${WORK}/verify.log" || verified=no
+grep -v '^Making directory' "${WORK}/verify.log" || true
+[ "${verified}" = yes ] || exit 1
+fixed="$(grep -c '^Transferring file' "${WORK}/verify.log" || true)"
+echo "    file mancanti o diversi ricaricati: ${fixed}"
 
 echo "==> .env (per ultimo: avvia l'aggiornamento del database alla prima visita)"
 printf 'put %s/.env -o %s/.env\n' "${PACKAGE}" "${FTP_REMOTE_DIR}" > "${WORK}/env.lftp"
