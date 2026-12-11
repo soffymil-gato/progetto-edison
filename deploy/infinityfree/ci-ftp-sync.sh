@@ -99,7 +99,7 @@ ${SUDO} sh -c "echo base64:chiave > '${FTP_ROOT}/htdocs/storage/framework/app.ke
 target="config/app.php"
 sed -i '0,/a/s//b/' "${PKG}/${target}"
 echo "nuovo" > "${PKG}/public/nuovo-file.txt"
-removed="$(cd "${PKG}" && find app -type f -name '*.php' | sort | head -1)"
+removed="$(cd "${PKG}" && find app -type f -name '*.php' | sort | sed -n 1p)"
 rm "${PKG}/${removed}"
 # Removed from the package and already gone from the server (interrupted deploy).
 gone="$(cd "${PKG}" && find app -type f -name '*.php' | sort | tail -1)"
@@ -107,7 +107,7 @@ rm "${PKG}/${gone}"
 ${SUDO} rm "${FTP_ROOT}/htdocs/${gone}"
 sed -i -E "s/^EDISON_DEPLOY_ID=.*/EDISON_DEPLOY_ID='ci-secondo'/" "${PKG}/.env"
 # Unchanged in the package but lost on the server: the final check uploads it again.
-lost="$(cd "${PKG}" && find vendor -type f -name '*.php' | sort | head -1)"
+lost="$(cd "${PKG}" && find vendor -type f -name '*.php' | sort | sed -n 1p)"
 ${SUDO} rm "${FTP_ROOT}/htdocs/${lost}"
 sync
 grep -q 'file mancanti o diversi ricaricati: 1$' "${WORK}/sync.log" || fail "il file perso non è stato ricaricato"
