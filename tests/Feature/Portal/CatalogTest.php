@@ -42,8 +42,9 @@ beforeEach(function (): void {
         $t->decimal('gia_Accantonata', 18, 3)->nullable();
     });
 
+    // Every row has the same columns (multi-row INSERT on SQL Server).
     $article = fn (int $id, string $code, string $description, array $extra = []): array => $extra + [
-        'IDArticolo' => $id, 'CodiceArt' => $code, 'Descrizione' => $description, 'Famiglia' => 'ELETTRICO',
+        'IDArticolo' => $id, 'CodiceArt' => $code, 'Descrizione' => $description, 'Famiglia' => 'ELETTRICO', 'EAN' => null, 'PRODUTTORE' => null,
         'UNMIS' => 'PZ', 'Annullato' => false, 'PrezzoVen' => 98765.43, 'PrezzoAcq' => 54321.987, 'UltForn' => 'FORN-RISERVATO', 'IvaVen' => '22',
     ];
     DB::table('Articoli')->insert([
