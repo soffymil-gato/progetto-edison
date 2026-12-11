@@ -21,6 +21,8 @@
 # FTP_ATTEMPTS (6), FTP_CA_FILE (extra CA certificate, for tests with a local server).
 # The password is handed to lftp through the environment, never on its command line.
 set -euo pipefail
+# sort and comm must agree on the order.
+export LC_ALL=C
 
 PACKAGE="${1:?Cartella del pacchetto, es. build/infinityfree}"
 : "${FTP_USER:?FTP_USER mancante}"
@@ -125,11 +127,16 @@ fi
 echo "    $(wc -l < "${WORK}/local") file"
 
 echo "==> Manifest dell'ultimo deploy sul server"
-mkdir -p "${WORK}/remote-dir"
 printf 'get %s/%s -o %s/remote-raw\n' "${FTP_REMOTE_DIR}" "${MANIFEST}" "${WORK}" > "${WORK}/get.lftp"
-# A missing manifest (first deploy, or the previous one was interrupted) is not an
-# error: everything is uploaded. Only well-formed lines are trusted.
-if lftp -f <(cat "${SETTINGS}" "${WORK}/get.lftp") > /dev/null 2>&1; then
+# A missing manifest (first deploy) is not an error: everything is uploaded. It is
+# asked for three times, so that a dropped connection does not cause a full upload.
+# Only well-formed lines are trusted.
+got=no
+for attempt in 1 2 3; do
+  if lftp -f <(cat "${SETTINGS}" "${WORK}/get.lftp") > /dev/null 2>&1; then got=yes; break; fi
+  [ "${attempt}" -lt 3 ] && sleep 5
+done
+if [ "${got}" = yes ]; then
   grep -E '^[0-9a-f]{64} [A-Za-z0-9._@+/-]+$' "${WORK}/remote-raw" | sort -k2 > "${WORK}/remote" || true
   echo "    trovato: $(wc -l < "${WORK}/remote") file"
 else
@@ -144,9 +151,15 @@ comm -13 <(cut -d' ' -f2- "${WORK}/local" | sort) <(cut -d' ' -f2- "${WORK}/remo
   | grep -Ev '^(storage/|bootstrap/cache/|\.env$)' > "${WORK}/removed" || true
 echo "    da caricare: $(wc -l < "${WORK}/changed"), da eliminare: $(wc -l < "${WORK}/removed")"
 
-# Uploads ${WORK}/manifest.txt as the server's manifest.
+# Uploads ${WORK}/manifest.txt as the server's manifest. Its folder may not exist yet
+# (first batches of a first deploy): create it, an "already exists" is fine.
 put_manifest() {
-  printf 'put %s/manifest.txt -o %s/%s\n' "${WORK}" "${FTP_REMOTE_DIR}" "${MANIFEST}" > "${WORK}/manifest.lftp"
+  {
+    echo "set cmd:fail-exit no"
+    printf 'mkdir -f -p %s/%s\n' "${FTP_REMOTE_DIR}" "$(dirname "${MANIFEST}")"
+    echo "set cmd:fail-exit yes"
+    printf 'put %s/manifest.txt -o %s/%s\n' "${WORK}" "${FTP_REMOTE_DIR}" "${MANIFEST}"
+  } > "${WORK}/manifest.lftp"
   run_lftp "${WORK}/manifest.lftp" "Caricamento del manifest"
 }
 
