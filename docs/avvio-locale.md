@@ -16,15 +16,18 @@ Non sostituisce l'ambiente di sviluppo completo descritto nel [`README`](../READ
 - [Git per Windows](https://git-scm.com/download/win).
 - Circa 3 GB liberi su disco per l'immagine.
 
-## 1. Installa Docker Desktop (una volta sola)
+## 1. Installa Docker Desktop e Git (una volta sola)
 
 1. Scarica e installa Docker Desktop, lasciando selezionata l'opzione **Use WSL 2**.
 2. Se l'installazione lo chiede, apri PowerShell come amministratore ed esegui `wsl --install`, poi riavvia il PC.
-3. Avvia Docker Desktop e attendi che in basso a sinistra compaia **Engine running**.
-4. In PowerShell verifica che risponda:
+3. Installa Git per Windows con le opzioni predefinite.
+4. Avvia Docker Desktop e attendi che in basso a sinistra compaia **Engine running**.
+5. **Chiudi e riapri PowerShell**: una finestra aperta prima dell'installazione non trova i comandi `docker` e `git`.
+6. Verifica che rispondano (per `docker` devono comparire sia *Client* sia *Server*):
 
    ```powershell
    docker version
+   git --version
    ```
 
 ## 2. Scarica il codice (una volta sola)
@@ -70,7 +73,7 @@ docker run -d --name edison -p 10000:10000 `
   edison-locale
 ```
 
-Dopo circa 20 secondi apri **http://localhost:10000**. Per controllare che sia pronta:
+Dopo qualche secondo apri **http://localhost:10000**. Per controllare che sia pronta:
 
 ```powershell
 curl.exe -fsS http://localhost:10000/up
