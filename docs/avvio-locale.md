@@ -125,6 +125,8 @@ docker run -d --name edison-sql --network edison-net `
 
 Il database è raggiungibile solo da questo PC (`127.0.0.1`) e i dati restano nel volume `edison-sql-data` anche se il container viene eliminato.
 
+Se `edison-sql` esiste già ma è stato creato senza rete, collegalo: `docker network create edison-net`, poi `docker network connect edison-net edison-sql`.
+
 ### 2. Ripristina il backup (una volta sola)
 
 ```powershell
@@ -172,7 +174,7 @@ Accedi all'area clienti (`cliente.demo`) e apri **Catalogo**. Con `docker stop` 
 |---|---|
 | `error during connect` / `docker daemon is not running` | Docker Desktop non è avviato: aprilo e attendi **Engine running**. |
 | `port is already allocated` | La porta 10000 è occupata. Usa un'altra porta, es. `-p 8080:10000` e `APP_URL=http://localhost:8080`. |
-| `Conflict. The container name "/edison" is already in use` | Esiste già un container: `docker start edison`, oppure `docker rm -f edison` e ripeti il passo 5. |
+| `Conflict. The container name "/edison" is already in use` | Esiste già un container: `docker start edison`, oppure `docker rm -f edison` e ripeti il passo 5 (con il database aziendale: il passo 4 di «Collegare il database aziendale»). |
 | Il container si ferma subito | Guarda `docker logs edison`. Se cita `PREVIEW_PASSWORD`, la password è più corta di 12 caratteri; se cita `APP_KEY`, la chiave manca. |
 | Il catalogo dice «momentaneamente non disponibile» | `edison-sql` è fermo o la password di `edison_legacy` è errata: `docker start edison-sql`, poi controlla `docker logs edison`. |
 | Il catalogo dice «non ancora collegato» | Il container `edison` è stato avviato senza le variabili `LEGACY_DB_*` del passo 4. |
