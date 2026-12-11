@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ProfileController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Portal\CatalogController;
 use App\Http\Controllers\Portal\DashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,8 @@ Route::middleware('guest:customer')->group(function (): void {
 Route::middleware('auth:customer')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('/catalogo', [CatalogController::class, 'index'])->name('catalog.index');
+    Route::get('/catalogo/{article}', [CatalogController::class, 'show'])->whereNumber('article')->name('catalog.show');
     Route::get('/profilo', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profilo/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:auth-form')->name('profile.password');
 });

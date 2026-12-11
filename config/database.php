@@ -14,9 +14,8 @@ use Illuminate\Support\Str;
 | - "portal": the platform's own database (EdisonPortal). The application
 |   writes ONLY here. Migrations target this connection.
 | - "legacy": Edison's existing company database. READ-ONLY by design: the
-|   login configured here must hold SELECT permissions only. It is not used
-|   by any feature until the schema analysis has been delivered and approved
-|   (see docs/analisi/report-analisi-preliminare.md).
+|   login configured here must hold SELECT permissions only. Read only by the
+|   adapters in app/Domain/Catalog (articles and stock of PortaleOrdini).
 |
 | Credentials come exclusively from environment variables / secret manager.
 |

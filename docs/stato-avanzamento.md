@@ -1,6 +1,6 @@
 # Stato di avanzamento
 
-**Aggiornato al:** 13/11/2026
+**Aggiornato al:** 11/12/2026
 
 **Perimetro autorizzato:**
 
@@ -8,7 +8,7 @@
 - attività **indipendenti dal database aziendale**;
 - database SQL Server.
 
-Il database aziendale **non è stato analizzato né toccato**: manca ancora il materiale dell'Appendice A del report.
+Del database aziendale è disponibile una parte, `PortaleOrdini` (tabelle `Articoli` e `GIACENZA`, nessun cliente né ordine). È letta in **sola lettura** per il catalogo dell'area clienti; non viene mai modificata.
 
 ## 1. Realizzato e verificato
 
@@ -21,6 +21,7 @@ Il database aziendale **non è stato analizzato né toccato**: manca ancora il m
 | Registro attività | Append-only su tre livelli (modello, trigger SQL Server, `DENY` proposto); i dati sensibili non vengono mai registrati | Test con tentativo di `UPDATE`/`DELETE` SQL diretto respinto |
 | Gestionale | Panoramica, utenti interni, ruoli e permessi, registro attività, impostazioni aziendali, richieste di contatto, profilo | Test Pest ed E2E; verifica visuale desktop e mobile |
 | Area clienti | Accesso con email o nome utente, recupero password, invito, dashboard, profilo e cambio password | Test Pest ed E2E |
+| Catalogo (area clienti) | Articoli e disponibilità letti da `PortaleOrdini` con utente in sola lettura: ricerca, filtro per famiglia, solo disponibili, scheda articolo. Prezzi, IVA e fornitori mai letti | Test Pest su SQL Server; verifica su database ripristinato in locale |
 | Sito pubblico | Home, Azienda, Prodotti, Servizi, Contatti (modulo funzionante con honeypot e rate limit), Privacy, Cookie; SEO lato server, sitemap, robots, Open Graph; dati strutturati solo con dati reali | Test Pest ed E2E; axe WCAG 2.2 AA senza violazioni serie o critiche |
 | Sicurezza HTTP | CSP con nonce, HSTS, `nosniff`, `frame-ancestors 'none'`, `noindex` sulle aree riservate | Test Pest; nessuna violazione CSP in console |
 | Qualità | Larastan livello 8, Pint, TypeScript strict, ESLint, Prettier, `npm audit` / `composer audit` puliti | Eseguiti localmente |
@@ -46,7 +47,7 @@ Il database aziendale **non è stato analizzato né toccato**: manca ancora il m
 
 ### In attesa dell'analisi del database aziendale
 
-- Catalogo e listino, carrello, conferma ordine transazionale, storico e stati, ritiri.
+- Listino e prezzi, carrello, conferma ordine transazionale, storico e stati, ritiri. Il catalogo (articoli e disponibilità, senza prezzi) è già letto dal database aziendale `PortaleOrdini`: vedi `app/Domain/Catalog` e [`avvio-locale.md`](avvio-locale.md).
 - Gestione clienti e account clienti dal gestionale.
 - Gestione prodotti.
 - Statistiche, report ed export.
