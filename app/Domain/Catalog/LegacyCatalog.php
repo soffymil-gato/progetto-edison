@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Catalog;
 
 use App\Support\Like;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -74,11 +74,8 @@ final class LegacyCatalog
             ->orderBy('a.Descrizione')
             ->orderBy('a.IDArticolo');
 
-        $page = $query->paginate(self::PER_PAGE);
-        assert($page instanceof LengthAwarePaginator);
-
         /** @var LengthAwarePaginator<int, CatalogArticle> */
-        return $page->through(fn (object $row): CatalogArticle => CatalogArticle::fromRow($row));
+        return $query->paginate(self::PER_PAGE)->through(fn (object $row): CatalogArticle => CatalogArticle::fromRow($row));
     }
 
     public function find(int $id): ?CatalogArticle
@@ -104,7 +101,7 @@ final class LegacyCatalog
             ->all();
     }
 
-    private function articles(ConnectionInterface $connection): Builder
+    private function articles(Connection $connection): Builder
     {
         $stock = $connection->table('GIACENZA')
             ->selectRaw('gia_articolo, SUM(gia_quantita - COALESCE(gia_Accantonata, 0)) AS disponibile')
@@ -115,7 +112,7 @@ final class LegacyCatalog
             ->select([...self::ARTICLE_COLUMNS, 'g.disponibile']);
     }
 
-    private function connection(): ConnectionInterface
+    private function connection(): Connection
     {
         return $this->db->connection((string) config('edison.catalog.connection'));
     }
