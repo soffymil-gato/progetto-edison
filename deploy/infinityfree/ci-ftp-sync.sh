@@ -72,6 +72,11 @@ same_as_package() {
     || fail "${remote} diverso dal pacchetto"
 }
 
+# Thresholds relative to the package size, so the checks also work on a small one.
+total="$(find "${PKG}" -type f | wc -l)"
+early=$((total / 20 > 20 ? total / 20 : 20))
+batch=$((total / 8 > 20 ? total / 8 : 20))
+
 start_ftp
 
 echo "==> 1. Primo deploy"
@@ -108,17 +113,16 @@ echo "OK: caricate solo le modifiche, file del sito conservati"
 
 echo "==> 3. Connessione interrotta a metà del primo deploy"
 (
-  FTP_REMOTE_DIR=fresh/htdocs ATTEMPTS=4 sync > /dev/null
+  FTP_REMOTE_DIR=fresh/htdocs FTP_BATCH="${batch}" ATTEMPTS=4 sync > /dev/null
 ) &
 syncer=$!
 # Restart the server as soon as part of the package is on it.
 for _ in $(seq 1 600); do
-  [ "$(find "${FTP_ROOT}/fresh/htdocs" -type f | wc -l)" -ge 200 ] && break
+  [ "$(find "${FTP_ROOT}/fresh/htdocs" -type f | wc -l)" -ge "${early}" ] && break
   sleep 0.2
 done
 stop_ftp
 uploaded="$(find "${FTP_ROOT}/fresh/htdocs" -type f | wc -l)"
-total="$(find "${PKG}" -type f | wc -l)"
 echo "    server fermato con ${uploaded} file su ${total} caricati"
 [ "${uploaded}" -lt "${total}" ] || fail "interruzione arrivata a caricamento finito"
 sleep 3
@@ -129,7 +133,7 @@ echo "OK: il caricamento è ripreso ed è completo"
 
 echo "==> 4. Deploy fermato del tutto: il successivo carica solo ciò che manca"
 (
-  FTP_REMOTE_DIR=stopped/htdocs FTP_BATCH=500 ATTEMPTS=1 sync > /dev/null 2>&1
+  FTP_REMOTE_DIR=stopped/htdocs FTP_BATCH="${batch}" ATTEMPTS=1 sync > /dev/null 2>&1
 ) &
 syncer=$!
 # Stop the server for good once at least one batch is recorded in the manifest.
