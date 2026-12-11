@@ -65,11 +65,14 @@ sync() {
     "${HERE}/ftp-sync.sh" "${PKG}" | tee "${WORK}/sync.log" | grep -v '^Transferring\|^Making directory'
 }
 fail() { echo "ERRORE: $*" >&2; exit 1; }
-# The server holds exactly the package (plus the manifest and what the site wrote).
+# The server holds exactly the files of the package, same content (plus the manifest
+# and what the site wrote). Empty folders do not count: only files are uploaded.
 same_as_package() {
   local remote="$1"
-  diff -r -q -x deploy-manifest.txt -x app.key -x laravel.log -x packages.php "${PKG}" "${remote}" \
-    || fail "${remote} diverso dal pacchetto"
+  (cd "${PKG}" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "${WORK}/expected"
+  (cd "${remote}" && find . -type f ! -name deploy-manifest.txt ! -name app.key ! -name laravel.log \
+    ! -name packages.php -print0 | sort -z | xargs -0 sha256sum) > "${WORK}/actual"
+  diff "${WORK}/expected" "${WORK}/actual" || fail "${remote} diverso dal pacchetto"
 }
 
 # Thresholds relative to the package size, so the checks also work on a small one.
