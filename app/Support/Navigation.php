@@ -28,6 +28,7 @@ final class Navigation
             ],
             Area::Portal => $user === null ? [] : [
                 self::item('Dashboard', 'portal.dashboard', 'layout-dashboard'),
+                self::item('Catalogo', 'portal.catalog.index', 'boxes', 'portal.catalog.*'),
                 self::item('Profilo e sicurezza', 'portal.profile.edit', 'user-cog', 'portal.profile.*'),
             ],
             Area::Admin => $user instanceof StaffUser ? self::adminItems($user) : [],
@@ -56,6 +57,7 @@ final class Navigation
                 'home' => route('portal.dashboard'),
                 'logout' => route('portal.logout'),
                 'profile' => route('portal.profile.edit'),
+                'catalog' => route('portal.catalog.index'),
             ],
             Area::Admin => [
                 'publicHome' => $public['home'],

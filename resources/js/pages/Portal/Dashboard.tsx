@@ -11,6 +11,7 @@ import { useShared } from '@/lib/useShared';
 
 type Props = {
     account: { name: string; email: string; username: string | null; customerRef: string; lastLoginAt: string | null };
+    catalogUrl: string | null;
     pickup: PickupSettings;
     company: { phone: string | null; email: string | null; officeHours: string | null };
 };
@@ -35,7 +36,7 @@ const upcoming = [
     { icon: FileText, title: 'Documenti', text: 'Documenti riservati al tuo account, scaricabili in modo protetto.' },
 ];
 
-export default function Dashboard({ account, pickup, company }: Props) {
+export default function Dashboard({ account, catalogUrl, pickup, company }: Props) {
     const { urls } = useShared();
     const firstName = account.name.split(' ')[0];
 
@@ -61,28 +62,40 @@ export default function Dashboard({ account, pickup, company }: Props) {
                 </div>
             </section>
 
-            <Alert tone="info" title="Catalogo e ordini in attivazione" className="mt-6">
-                Queste funzioni saranno disponibili dopo il collegamento con il database aziendale. I dati non vengono
-                simulati: fino ad allora qui trovi solo informazioni reali sul tuo account e sul ritiro.
-            </Alert>
+            {catalogUrl ? (
+                <Alert tone="info" title="Catalogo disponibile" className="mt-6">
+                    Consulta articoli e disponibilità aggiornati dal magazzino nel{' '}
+                    <Link href={catalogUrl} className="font-medium text-brand-700 underline">
+                        catalogo
+                    </Link>
+                    . Carrello e ordini saranno attivati in seguito.
+                </Alert>
+            ) : (
+                <Alert tone="info" title="Catalogo e ordini in attivazione" className="mt-6">
+                    Queste funzioni saranno disponibili dopo il collegamento con il database aziendale. I dati non
+                    vengono simulati: fino ad allora qui trovi solo informazioni reali sul tuo account e sul ritiro.
+                </Alert>
+            )}
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
                 <Card>
                     <CardHeader title="Prossime funzionalità" description="Moduli previsti per l'area clienti." />
                     <CardBody>
                         <ul className="grid gap-4 sm:grid-cols-2">
-                            {upcoming.map(({ icon: Icon, title, text }) => (
-                                <li
-                                    key={title}
-                                    className="flex gap-3 rounded-xl border border-dashed border-line-strong p-4"
-                                >
-                                    <Icon className="mt-0.5 size-5 shrink-0 text-brand-500" aria-hidden />
-                                    <div>
-                                        <p className="font-medium text-fg">{title}</p>
-                                        <p className="mt-0.5 text-sm text-fg-muted">{text}</p>
-                                    </div>
-                                </li>
-                            ))}
+                            {upcoming
+                                .filter((item) => !(catalogUrl && item.title === 'Catalogo e listino'))
+                                .map(({ icon: Icon, title, text }) => (
+                                    <li
+                                        key={title}
+                                        className="flex gap-3 rounded-xl border border-dashed border-line-strong p-4"
+                                    >
+                                        <Icon className="mt-0.5 size-5 shrink-0 text-brand-500" aria-hidden />
+                                        <div>
+                                            <p className="font-medium text-fg">{title}</p>
+                                            <p className="mt-0.5 text-sm text-fg-muted">{text}</p>
+                                        </div>
+                                    </li>
+                                ))}
                         </ul>
                     </CardBody>
                 </Card>

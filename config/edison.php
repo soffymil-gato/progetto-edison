@@ -71,6 +71,16 @@ return [
         'password_max_length' => 128,
     ],
 
+    /*
+    | Company catalogue (articles and stock) read from the company database
+    | through the read-only "legacy" connection. Enabled only when the
+    | company database is configured (LEGACY_DB_DATABASE).
+    */
+    'catalog' => [
+        'enabled' => filled(env('LEGACY_DB_DATABASE')),
+        'connection' => 'legacy',
+    ],
+
     'contact' => [
         'max_per_hour_per_ip' => 5,
     ],

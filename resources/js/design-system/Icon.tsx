@@ -1,4 +1,5 @@
 import {
+    Boxes,
     Building2,
     House,
     Inbox,
@@ -18,6 +19,7 @@ const icons: Record<string, LucideIcon> = {
     home: House,
     building: Building2,
     package: Package,
+    boxes: Boxes,
     wrench: Wrench,
     mail: Mail,
     'layout-dashboard': LayoutDashboard,

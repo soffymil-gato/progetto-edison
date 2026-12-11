@@ -22,6 +22,22 @@ RUN apt-get update \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
+# Optional: SQL Server driver (ODBC 18 + pdo_sqlsrv) to read the company
+# database through the read-only "legacy" connection, e.g. in a local
+# installation (docs/avvio-locale.md). Off for the online preview.
+ARG WITH_SQLSRV=0
+RUN if [ "$WITH_SQLSRV" = "1" ]; then \
+        apt-get update \
+        && apt-get install -y --no-install-recommends curl gnupg ca-certificates unixodbc-dev \
+        && curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
+        && curl -fsSL https://packages.microsoft.com/config/debian/12/prod.list -o /etc/apt/sources.list.d/mssql-release.list \
+        && apt-get update \
+        && ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 \
+        && pecl install sqlsrv pdo_sqlsrv \
+        && docker-php-ext-enable sqlsrv pdo_sqlsrv \
+        && rm -rf /var/lib/apt/lists/* /tmp/pear; \
+    fi
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/preview/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/preview/php.ini /usr/local/etc/php/conf.d/edison-preview.ini

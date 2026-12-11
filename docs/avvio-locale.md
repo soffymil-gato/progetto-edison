@@ -105,6 +105,67 @@ Per passare a una versione aggiornata del codice: `git pull`, `docker rm -f edis
 
 I dati vivono nel container. Restano con `docker stop` / `docker start`, ma **si perdono con `docker rm`**: al nuovo avvio ripartono dai soli account demo.
 
+## Collegare il database aziendale (facoltativo)
+
+Con un backup del database aziendale (es. `PortaleOrdini.bak`) l'area clienti mostra il **catalogo**: articoli e disponibilità, **senza prezzi**. La piattaforma legge il database con un utente in **sola lettura** e non vi scrive mai.
+
+Il backup contiene dati aziendali reali: tienilo fuori dalla cartella `progetto-edison` e non condividerlo.
+
+### 1. SQL Server in Docker (una volta sola)
+
+Scegli una password per l'amministratore `sa` (almeno 12 caratteri con maiuscole, minuscole, cifre e simboli):
+
+```powershell
+docker network create edison-net
+docker run -d --name edison-sql --network edison-net `
+  -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD="PASSWORD-SA" `
+  -p 127.0.0.1:1433:1433 -v edison-sql-data:/var/opt/mssql `
+  mcr.microsoft.com/mssql/server:2022-latest
+```
+
+Il database è raggiungibile solo da questo PC (`127.0.0.1`) e i dati restano nel volume `edison-sql-data` anche se il container viene eliminato.
+
+### 2. Ripristina il backup (una volta sola)
+
+```powershell
+docker exec edison-sql mkdir -p /var/opt/mssql/backup
+docker cp "$HOME\Downloads\PortaleOrdini.bak" edison-sql:/var/opt/mssql/backup/PortaleOrdini.bak
+docker exec edison-sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "PASSWORD-SA" -Q "RESTORE DATABASE PortaleOrdini FROM DISK='/var/opt/mssql/backup/PortaleOrdini.bak' WITH MOVE 'PortaleOrdini' TO '/var/opt/mssql/data/PortaleOrdini.mdf', MOVE 'PortaleOrdini_log' TO '/var/opt/mssql/data/PortaleOrdini_log.ldf', RECOVERY"
+```
+
+I nomi logici `PortaleOrdini` e `PortaleOrdini_log` sono quelli del backup attuale; per un altro backup leggili con `RESTORE FILELISTONLY`.
+
+### 3. Crea l'utente in sola lettura (una volta sola)
+
+Scegli una seconda password, diversa da quella di `sa`:
+
+```powershell
+docker exec edison-sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "PASSWORD-SA" -Q "CREATE LOGIN edison_legacy WITH PASSWORD='PASSWORD-LETTURA'; USE PortaleOrdini; CREATE USER edison_legacy FOR LOGIN edison_legacy; ALTER ROLE db_datareader ADD MEMBER edison_legacy;"
+```
+
+### 4. Ricostruisci e avvia la piattaforma con il driver SQL Server
+
+L'immagine va costruita con il driver SQL Server (`WITH_SQLSRV=1`):
+
+```powershell
+docker build -f docker/preview/Dockerfile --build-arg WITH_SQLSRV=1 -t edison-locale .
+docker rm -f edison
+docker run -d --name edison --network edison-net -p 10000:10000 `
+  -e APP_KEY="base64:INCOLLA-QUI-LA-CHIAVE" `
+  -e PREVIEW_PASSWORD="scegli-una-password-lunga" `
+  -e APP_URL=http://localhost:10000 `
+  -e LEGACY_DB_HOST=edison-sql `
+  -e LEGACY_DB_DATABASE=PortaleOrdini `
+  -e LEGACY_DB_USERNAME=edison_legacy `
+  -e LEGACY_DB_PASSWORD="PASSWORD-LETTURA" `
+  -e LEGACY_DB_TRUST_SERVER_CERTIFICATE=true `
+  edison-locale
+```
+
+`LEGACY_DB_TRUST_SERVER_CERTIFICATE=true` serve solo in locale: il SQL Server in Docker usa un certificato autofirmato.
+
+Accedi all'area clienti (`cliente.demo`) e apri **Catalogo**. Con `docker stop` / `docker start` i due container ripartono così come sono; avvia prima `edison-sql`.
+
 ## Problemi frequenti
 
 | Sintomo | Causa e rimedio |
@@ -113,4 +174,6 @@ I dati vivono nel container. Restano con `docker stop` / `docker start`, ma **si
 | `port is already allocated` | La porta 10000 è occupata. Usa un'altra porta, es. `-p 8080:10000` e `APP_URL=http://localhost:8080`. |
 | `Conflict. The container name "/edison" is already in use` | Esiste già un container: `docker start edison`, oppure `docker rm -f edison` e ripeti il passo 5. |
 | Il container si ferma subito | Guarda `docker logs edison`. Se cita `PREVIEW_PASSWORD`, la password è più corta di 12 caratteri; se cita `APP_KEY`, la chiave manca. |
+| Il catalogo dice «momentaneamente non disponibile» | `edison-sql` è fermo o la password di `edison_legacy` è errata: `docker start edison-sql`, poi controlla `docker logs edison`. |
+| Il catalogo dice «non ancora collegato» | Il container `edison` è stato avviato senza le variabili `LEGACY_DB_*` del passo 4. |
 | Il login rimanda di nuovo alla pagina di accesso | Apri l'indirizzo esatto `http://localhost:10000`, non l'IP del PC: i cookie di sessione sono marcati come sicuri e il browser li accetta senza HTTPS solo su `localhost`. |

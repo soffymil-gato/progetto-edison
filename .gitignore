@@ -30,3 +30,6 @@ Thumbs.db
 /test-results
 /playwright-report
 /blob-report
+
+# Backup dei database aziendali: mai nel repository né nelle immagini
+*.bak
