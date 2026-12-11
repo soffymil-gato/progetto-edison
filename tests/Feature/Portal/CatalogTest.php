@@ -52,10 +52,11 @@ beforeEach(function (): void {
         $article(2, 'INT-002', 'Interruttore magnetotermico', ['Famiglia' => 'QUADRI']),
         $article(3, 'LAM-003', 'Lampada LED 10W', ['Annullato' => true]),
     ]);
+    // Decimal quantities as strings: SQL Server infers the column type of a multi-row INSERT from the first row.
     DB::table('GIACENZA')->insert([
-        ['gia_id' => 1, 'gia_articolo' => 'CAV-001', 'gia_quantita' => 100, 'gia_Accantonata' => 20],
-        ['gia_id' => 2, 'gia_articolo' => 'CAV-001', 'gia_quantita' => 50.5, 'gia_Accantonata' => null],
-        ['gia_id' => 3, 'gia_articolo' => 'INT-002', 'gia_quantita' => 4, 'gia_Accantonata' => 4],
+        ['gia_id' => 1, 'gia_articolo' => 'CAV-001', 'gia_quantita' => '100.000', 'gia_Accantonata' => '20.000'],
+        ['gia_id' => 2, 'gia_articolo' => 'CAV-001', 'gia_quantita' => '50.500', 'gia_Accantonata' => null],
+        ['gia_id' => 3, 'gia_articolo' => 'INT-002', 'gia_quantita' => '4.000', 'gia_Accantonata' => '4.000'],
     ]);
 });
 
