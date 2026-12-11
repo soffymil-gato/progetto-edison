@@ -70,8 +70,9 @@ fail() { echo "ERRORE: $*" >&2; exit 1; }
 same_as_package() {
   local remote="$1"
   (cd "${PKG}" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "${WORK}/expected"
-  (cd "${remote}" && find . -type f ! -name deploy-manifest.txt ! -name app.key ! -name laravel.log \
-    ! -name services.php -print0 | sort -z | xargs -0 sha256sum) > "${WORK}/actual"
+  (cd "${remote}" && find . -type f ! -path ./storage/deploy-manifest.txt ! -path ./storage/framework/app.key \
+    ! -path ./storage/logs/laravel.log ! -path ./bootstrap/cache/config.php -print0 \
+    | sort -z | xargs -0 sha256sum) > "${WORK}/actual"
   diff "${WORK}/expected" "${WORK}/actual" || fail "${remote} diverso dal pacchetto"
 }
 
@@ -92,7 +93,7 @@ echo "==> 2. Secondo deploy: solo le modifiche, i file del sito restano"
 # What the site writes by itself on the server.
 ${SUDO} sh -c "echo base64:chiave > '${FTP_ROOT}/htdocs/storage/framework/app.key'
   echo log > '${FTP_ROOT}/htdocs/storage/logs/laravel.log'
-  echo '<?php return [];' > '${FTP_ROOT}/htdocs/bootstrap/cache/services.php'"
+  echo '<?php return [];' > '${FTP_ROOT}/htdocs/bootstrap/cache/config.php'"
 # Same size, different content: only the hash can tell.
 target="config/app.php"
 sed -i '0,/a/s//b/' "${PKG}/${target}"
@@ -111,7 +112,7 @@ same_as_package "${FTP_ROOT}/htdocs"
 grep -q 'ci-secondo' "${FTP_ROOT}/htdocs/.env" || fail ".env non aggiornato"
 grep -q chiave "${FTP_ROOT}/htdocs/storage/framework/app.key" || fail "chiave del sito persa"
 [ -f "${FTP_ROOT}/htdocs/storage/logs/laravel.log" ] || fail "log del sito perso"
-[ -f "${FTP_ROOT}/htdocs/bootstrap/cache/services.php" ] || fail "cache del sito persa"
+[ -f "${FTP_ROOT}/htdocs/bootstrap/cache/config.php" ] || fail "cache del sito persa"
 echo "OK: caricate solo le modifiche, file del sito conservati"
 
 echo "==> 3. Connessione interrotta a metà del primo deploy"
