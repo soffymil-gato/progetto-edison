@@ -15,7 +15,12 @@ InfinityFree non offre riga di comando: niente Composer né `php artisan`. Per q
 
 1. GitHub Actions prepara il pacchetto con `deploy/infinityfree/build.sh`: dipendenze PHP, asset compilati e file `.env` dell'anteprima.
 2. Lo verifica su Apache + MariaDB.
-3. Lo carica via FTP cifrato nella cartella `htdocs/`, trasferendo solo i file cambiati.
+3. Lo carica via FTP cifrato nella cartella `htdocs/` con `deploy/infinityfree/ftp-sync.sh`:
+   - trasferisce **solo i file cambiati** dall'ultima pubblicazione. Li riconosce dall'elenco delle impronte (SHA-256) che lascia sul server, in `storage/deploy-manifest.txt`;
+   - lavora **a lotti** di 300 file, con 4 connessioni insieme. Se la connessione cade si ricollega e rimanda il lotto interrotto;
+   - aggiorna l'elenco sul server dopo ogni lotto: se una pubblicazione si ferma del tutto, la successiva carica solo quello che manca;
+   - carica il `.env` **per ultimo**. Contiene l'identificativo della pubblicazione, quindi il database si aggiorna solo quando tutto il codice nuovo è sul server;
+   - elimina i file tolti dal progetto, ma mai quelli scritti dal sito (`storage/`, `bootstrap/cache/`: chiave, log, sessioni).
 4. **Alla prima visita dopo ogni pubblicazione** il sito aggiorna da solo il database: migrazioni, permessi e account demo. Se ne occupa `App\Support\DeployMigrator`. Nel frattempo le altre richieste ricevono per qualche secondo la pagina «Servizio in manutenzione».
 5. La **chiave applicativa** viene generata dal sito sul server la prima volta e conservata in `storage/framework/app.key`: non passa da GitHub e resta uguale a ogni pubblicazione.
 
@@ -65,6 +70,7 @@ Facoltative:
 | `INFINITYFREE_DB_USER` | variabile | Solo se l'utente MySQL è diverso dal nome utente dell'hosting account |
 | `INFINITYFREE_DB_PASSWORD` | segreto | Solo se la password MySQL è diversa da quella dell'hosting account |
 | `INFINITYFREE_FTP_PROTOCOL` | variabile | `ftps` (predefinito, connessione cifrata). Usa `ftp` solo se la connessione cifrata non funziona: la password viaggerebbe in chiaro |
+| `INFINITYFREE_FTP_PARALLEL` | variabile | Connessioni FTP usate insieme, predefinito `4`. Abbassala a `2` se il server rifiuta le connessioni («too many connections») |
 | `APP_KEY` | segreto | Di solito non serve: il sito genera la propria chiave |
 
 ## Pubblicazione
@@ -72,7 +78,9 @@ Facoltative:
 - **Automatica:** a ogni push sul branch indicato in `INFINITYFREE_BRANCH`, o sul branch principale se la variabile non c'è.
 - **Manuale:** *Actions → Anteprima su InfinityFree → Run workflow*. GitHub mostra il pulsante solo quando il workflow è presente nel branch principale.
 
-Il **primo caricamento è lento**, anche decine di minuti: sono migliaia di file. I successivi caricano solo i file cambiati.
+Il **primo caricamento è lento**, anche decine di minuti: sono migliaia di file. I successivi caricano solo i file cambiati. Se una pubblicazione fallisce a metà, rilanciala: riprende da dove si era fermata.
+
+Durante il caricamento il sito può dare errori, per esempio 403 o 500, finché i file non sono tutti al loro posto.
 
 **Dopo la prima pubblicazione:**
 
@@ -137,6 +145,13 @@ La CI (job «Pacchetto InfinityFree») costruisce il pacchetto a ogni push, poi 
 - che `.env`, sorgenti, log e chiave **non** siano raggiungibili;
 - che dopo una seconda pubblicazione simulata dati e chiave restino.
 
+Poi prova il caricamento con `deploy/infinityfree/ci-ftp-sync.sh` su un server `pure-ftpd` locale che, come `ftpupload.net`, accetta solo connessioni cifrate. Controlla:
+
+- che dopo il primo caricamento il server contenga esattamente il pacchetto;
+- che la seconda volta vadano solo i file cambiati e vengano eliminati quelli tolti, conservando chiave, log e cache del sito;
+- che se la connessione cade a metà il caricamento riprenda;
+- che una pubblicazione fermata del tutto venga completata dalla successiva senza ricaricare tutto.
+
 Con Docker si può lanciare lo stesso controllo in locale:
 
 ```bash
@@ -149,7 +164,8 @@ PREVIEW_PASSWORD='...' deploy/infinityfree/ci-smoke.sh build/infinityfree
 |---|---|
 | Il workflow non parte (job *skipped*) | Manca la variabile `INFINITYFREE_FTP_USER`, oppure il push non è sul branch indicato |
 | Il workflow fallisce subito con «Configurazione mancante» | Manca uno dei segreti o delle variabili elencati nel messaggio |
-| Il passo FTP fallisce con un errore di connessione o di TLS | Riprova più tardi: `ftpupload.net` a volte non risponde. Se l'errore è di TLS, imposta `INFINITYFREE_FTP_PROTOCOL` a `ftp` |
+| Il passo FTP fallisce con un errore di connessione o di TLS | Riprova più tardi: `ftpupload.net` a volte non risponde, e la nuova pubblicazione riprende da dove si era fermata. Con «too many connections» imposta `INFINITYFREE_FTP_PARALLEL` a `2`. Se l'errore è di TLS, imposta `INFINITYFREE_FTP_PROTOCOL` a `ftp` |
+| Errore 403 sulla home | Il caricamento non è ancora finito (manca `public/index.php`): attendi la fine della pubblicazione o rilanciala |
 | Pagina bianca o errore 500 con «Composer detected issues in your platform» | Versione PHP inferiore a 8.3 |
 | «Servizio in manutenzione» che non sparisce | Il database non è raggiungibile. Controlla `INFINITYFREE_DB_HOST`, `INFINITYFREE_DB_NAME` e la password. Il dettaglio è in `storage/logs/laravel.log`, via FTP |
 | L'accesso torna sempre alla pagina di login, oppure compare «La pagina era scaduta» | Il sito è aperto senza HTTPS, per esempio con `www.` davanti |

@@ -149,7 +149,7 @@ jobs:
         run: docker logs anteprima 2>&1 | tail -50
 
   infinityfree-package:
-    name: Pacchetto InfinityFree (build e smoke test su Apache e MariaDB)
+    name: Pacchetto InfinityFree (build, smoke test su Apache e MariaDB, caricamento FTPS)
     runs-on: ubuntu-24.04
     needs: [frontend]
     steps:
@@ -175,6 +175,10 @@ jobs:
           echo "Pacchetto: $(du -sh build/infinityfree | cut -f1), $(find build/infinityfree -type f | wc -l) file"
       - name: Smoke test (prima visita, seconda pubblicazione con dati conservati)
         run: deploy/infinityfree/ci-smoke.sh build/infinityfree
+      - name: Caricamento FTPS su un server di prova (solo modifiche, ripresa dopo interruzione)
+        run: |
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q lftp pure-ftpd > /dev/null
+          deploy/infinityfree/ci-ftp-sync.sh build/infinityfree
 
   release-check:
     name: Controllo di rilascio (segnaposto e dati aziendali)

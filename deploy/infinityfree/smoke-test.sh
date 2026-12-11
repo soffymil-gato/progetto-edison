@@ -53,7 +53,7 @@ status="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "${BASE}/gesti
 # Nothing outside public/ is reachable.
 for path in /.env /.htaccess /database/seeders/PreviewSeeder.php /storage/logs/laravel.log /storage/framework/deployed-id /storage/framework/app.key /vendor/autoload.php \
   /composer.json /composer.lock /artisan /bootstrap/app.php /config/app.php /app/Providers/AppServiceProvider.php \
-  /public/../.env /%2e%2e/.env /.ftp-deploy-sync-state.json; do
+  /public/../.env /%2e%2e/.env /storage/deploy-manifest.txt; do
   body="$(get --path-as-is -o - -w '\n%{http_code}' "${BASE}${path}" || true)"
   code="$(tail -n1 <<< "${body}")"
   if { [ "${code}" = "404" ] || [ "${code}" = "403" ] || [ "${code}" = "400" ]; } \

@@ -1,7 +1,8 @@
 name: Anteprima su InfinityFree
 
 # Builds the preview package (deploy/infinityfree), checks it on Apache + MariaDB
-# and uploads it via FTPS into htdocs/ on InfinityFree. The MySQL database stays
+# and uploads it via FTPS into htdocs/ on InfinityFree (ftp-sync.sh: only the files
+# changed since the last deploy, in batches, .env last). The MySQL database stays
 # on InfinityFree and is never overwritten: the site updates it by itself on the
 # first visit after each deploy. One-off set-up in docs/infinityfree.md.
 # The package holds secrets (.env) and this repository is public: it is never
@@ -27,8 +28,7 @@ jobs:
       vars.INFINITYFREE_FTP_USER != '' && (github.event_name == 'workflow_dispatch'
       || github.ref_name == (vars.INFINITYFREE_BRANCH || github.event.repository.default_branch))
     runs-on: ubuntu-24.04
-    # The first upload is thousands of files over a single FTP connection: an interrupted
-    # upload saves no sync state and starts over, so leave it plenty of time.
+    # The first upload is thousands of files and ftpupload.net is slow per file.
     timeout-minutes: 180
     env:
       APP_URL: ${{ vars.INFINITYFREE_URL }}
@@ -78,18 +78,13 @@ jobs:
           PREVIEW_PASSWORD: ${{ secrets.PREVIEW_PASSWORD }}
         run: deploy/infinityfree/ci-smoke.sh build/infinityfree
       - name: Pubblicazione via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ftpupload.net
-          username: ${{ vars.INFINITYFREE_FTP_USER }}
-          password: ${{ secrets.INFINITYFREE_PASSWORD }}
-          protocol: ${{ vars.INFINITYFREE_FTP_PROTOCOL || 'ftps' }}
-          local-dir: ./build/infinityfree/
-          server-dir: htdocs/
-          # ftpupload.net is sometimes slow to answer: 60 s per operation instead of 30.
-          timeout: 60000
-          # Keep .gitignore files: they are what creates the empty storage folders.
-          exclude: |
-            **/.DS_Store
+        env:
+          FTP_USER: ${{ vars.INFINITYFREE_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.INFINITYFREE_PASSWORD }}
+          FTP_PROTOCOL: ${{ vars.INFINITYFREE_FTP_PROTOCOL || 'ftps' }}
+          FTP_PARALLEL: ${{ vars.INFINITYFREE_FTP_PARALLEL || '4' }}
+        run: |
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q lftp > /dev/null
+          deploy/infinityfree/ftp-sync.sh build/infinityfree
       - name: Indirizzo
         run: echo "::notice::Pubblicata su ${APP_URL}. Al primo accesso il sito prepara il database (qualche secondo)."

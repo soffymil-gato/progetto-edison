@@ -28,6 +28,8 @@ sed -i -E \
   -e "s|^DB_PASSWORD=.*|DB_PASSWORD='${DB_PASSWORD}'|" \
   -e "s|^PREVIEW_PASSWORD=.*|PREVIEW_PASSWORD='${PREVIEW_PASSWORD}'|" \
   "${WORK}/.env"
+# On InfinityFree, ftp-sync.sh leaves its manifest here: smoke-test.sh checks it is not served.
+(cd "${WORK}" && sha256sum public/index.php artisan) > "${WORK}/storage/deploy-manifest.txt"
 # Apache runs as www-data inside the container: it must write cache, logs and the deploy marker.
 chmod -R a+rwX "${WORK}/storage" "${WORK}/bootstrap/cache"
 
